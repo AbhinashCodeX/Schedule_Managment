@@ -4,12 +4,14 @@ using Schedule_Management.Filters;
 using Schedule_Management.Models;
 using Schedule_Management.ViewModels;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+using static Schedule_Management.ViewModels.AdminDashboardViewModel;
 
 namespace Schedule_Management.Controllers
 {
     [RoleAuthorize("Admin")]
     public class AdminController : Controller
     {
+
         private readonly ScheduleManagementDbContext _context;
         public AdminController(ScheduleManagementDbContext context)
         {
@@ -18,11 +20,119 @@ namespace Schedule_Management.Controllers
 
         //Once the user is logged in if by mistakely the user hits the back button the browser will take the user to the previous page which is the login page.
         //To avoid this we will use the ResponseCache attribute to prevent caching of the login page. This will ensure that when the user hits the back button, they will be redirected to the dashboard page instead of the login page.
-        [ResponseCache(Duration = 0,Location = ResponseCacheLocation.None,NoStore = true)]
-        public IActionResult Dashboard()
+        #region Admin Dashboard 
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> Dashboard()
         {
-            return View();
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var startDate = DateTime.Today.AddDays(-6);
+            var endDate = DateTime.Today.AddDays(1);
+
+            var last7DaysBookings = await _context.Bookings
+            .AsNoTracking()
+            .Where(x =>
+                x.BookedOn >= startDate &&
+                x.BookedOn < endDate)
+            .GroupBy(x => x.BookedOn.Date)
+            .Select(g => new
+            {
+                Date = g.Key,
+                Count = g.Count()
+            })
+            .ToListAsync();
+
+            var model = new AdminDashboardViewModel
+            {
+                // =========================
+                // USERS
+                // =========================
+
+                TotalUsers = await _context.Users.AsNoTracking().CountAsync(x => x.Role.RoleName == "User"),
+
+                TotalCoaches = await _context.Users.AsNoTracking().CountAsync(x => x.Role.RoleName == "Coach"),
+
+
+                // =========================
+                // ACTIVITY TYPES
+                // =========================
+
+                TotalActivityTypes = await _context.ActivityTypes.AsNoTracking().CountAsync(),
+
+
+                // =========================
+                // BOOKINGS
+                // =========================
+
+                TotalBookings = await _context.Bookings
+                    .AsNoTracking()
+                    .CountAsync(),
+
+                TodayBookings = await _context.Bookings
+                    .AsNoTracking()
+                    .CountAsync(x =>
+                        x.Availability.AvailableDate == today),
+
+                UpcomingBookings = await _context.Bookings
+                    .AsNoTracking()
+                    .CountAsync(x =>
+                        x.Availability.AvailableDate >= today &&
+                        x.BookingStatus != "Cancelled" &&
+                        x.BookingStatus != "Completed"),
+
+                CompletedBookings = await _context.Bookings
+                    .AsNoTracking()
+                    .CountAsync(x =>
+                        x.BookingStatus == "Completed"),
+
+                CancelledBookings = await _context.Bookings
+                    .AsNoTracking()
+                    .CountAsync(x =>
+                        x.BookingStatus == "Cancelled"),
+
+
+                // =========================
+                // RECENT BOOKINGS
+                // =========================
+
+                RecentBookings = await _context.Bookings
+                    .AsNoTracking()
+                    .OrderByDescending(x => x.BookedOn)
+                    .Take(5)
+                    .Select(x => new AdminDashboardViewModel.RecentBookingViewModel
+                    {
+                        BookingId = x.BookingId,
+
+                        UserName = x.User.FullName,
+
+                        CoachName = x.Availability.Coach.FullName,
+
+                        ActivityName = x.Availability.ActivityType.ActivityName,
+
+                        BookingDate = x.Availability.AvailableDate,
+
+                        StartTime = x.Availability.StartTime,
+
+                        EndTime = x.Availability.EndTime,
+
+                        Status = x.BookingStatus
+                    })
+                    .ToListAsync()
+            };
+
+            for (int i = 0; i < 7; i++)
+            {
+                var date = startDate.AddDays(i);
+                model.BookingChartLabels.Add(date.ToString("dd MMM"));
+                var bookingCount = last7DaysBookings.FirstOrDefault(x => x.Date == date.Date);
+                model.BookingChartData.Add(bookingCount?.Count ?? 0
+                );
+            }
+
+            return View(model);
         }
+
+        #endregion
 
         //Users List
         //[HttpGet]
@@ -1444,5 +1554,7 @@ namespace Schedule_Management.Controllers
         }
 
         #endregion
+
+     
     }
 }
