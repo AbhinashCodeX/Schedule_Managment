@@ -329,6 +329,86 @@
 .cancelled-dot {
     background: #ef4444;
 }
+
+/* =========================
+   DOUGHNUT CHART
+========================= */
+
+.status-chart-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.doughnut-container {
+    position: relative;
+    width: 190px;
+    height: 190px;
+    margin: 5px auto 20px;
+}
+
+.doughnut-container canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.doughnut-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    transform: translate(-50%, -50%);
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    pointer-events: none;
+}
+
+.doughnut-center span {
+    color: #9ca3af;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.doughnut-center strong {
+    color: #111827;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+
+/* Legend */
+
+.status-legend {
+    width: 100%;
+}
+
+.status-legend-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 9px 3px;
+
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.status-legend-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.status-legend-item strong {
+    color: #111827;
+    font-size: 14px;
+}
 </style>
 
 
@@ -507,7 +587,7 @@
 
     <!-- ===============================
      BOOKING ANALYTICS
-================================ -->
+     ================================ -->
 
 <div class="row g-4 mb-4">
 
@@ -550,42 +630,62 @@
 
             </div>
 
-            <div class="status-summary">
+          <div class="status-chart-wrapper">
 
-                <div class="status-summary-item">
+    <div class="doughnut-container">
+        <canvas id="bookingStatusChart"></canvas>
 
-                    <div class="status-summary-left">
-                        <span class="status-dot upcoming-dot"></span>
-                        Upcoming
-                    </div>
+        <div class="doughnut-center">
+            <span>Total</span>
+            <strong>
+                @(Model.UpcomingBookings +
+                  Model.CompletedBookings +
+                  Model.CancelledBookings)
+            </strong>
+        </div>
+    </div>
 
-                    <strong>@Model.UpcomingBookings</strong>
 
-                </div>
+    <div class="status-legend">
 
-                <div class="status-summary-item">
+        <div class="status-legend-item">
 
-                    <div class="status-summary-left">
-                        <span class="status-dot completed-dot"></span>
-                        Completed
-                    </div>
-
-                    <strong>@Model.CompletedBookings</strong>
-
-                </div>
-
-                <div class="status-summary-item">
-
-                    <div class="status-summary-left">
-                        <span class="status-dot cancelled-dot"></span>
-                        Cancelled
-                    </div>
-
-                    <strong>@Model.CancelledBookings</strong>
-
-                </div>
-
+            <div class="status-legend-label">
+                <span class="status-dot upcoming-dot"></span>
+                <span>Upcoming</span>
             </div>
+
+            <strong>@Model.UpcomingBookings</strong>
+
+        </div>
+
+
+        <div class="status-legend-item">
+
+            <div class="status-legend-label">
+                <span class="status-dot completed-dot"></span>
+                <span>Completed</span>
+            </div>
+
+            <strong>@Model.CompletedBookings</strong>
+
+        </div>
+
+
+        <div class="status-legend-item">
+
+            <div class="status-legend-label">
+                <span class="status-dot cancelled-dot"></span>
+                <span>Cancelled</span>
+            </div>
+
+            <strong>@Model.CancelledBookings</strong>
+
+        </div>
+
+    </div>
+
+</div>
 
         </div>
 
@@ -822,6 +922,82 @@
 
                             grid: {
                                 color: '#f1f5f9'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        
+
+        // ==========================================
+        // BOOKING STATUS DOUGHNUT CHART
+        // ==========================================
+
+        const bookingStatusCanvas =
+            document.getElementById('bookingStatusChart');
+
+        if (bookingStatusCanvas) {
+
+            const bookingStatusData = [
+                @Model.UpcomingBookings,
+                @Model.CompletedBookings,
+                @Model.CancelledBookings
+            ];
+
+            new Chart(bookingStatusCanvas, {
+
+                type: 'doughnut',
+
+                data: {
+
+                    labels: [
+                        'Upcoming',
+                        'Completed',
+                        'Cancelled'
+                    ],
+
+                    datasets: [{
+                        data: bookingStatusData,
+
+                        backgroundColor: [
+                            '#6366f1',
+                            '#10b981',
+                            '#ef4444'
+                        ],
+
+                        borderWidth: 0,
+
+                        hoverOffset: 5
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    cutout: '70%',
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+
+                            callbacks: {
+
+                                label: function (context) {
+
+                                    return context.label +
+                                        ': ' +
+                                        context.parsed +
+                                        ' bookings';
+                                }
                             }
                         }
                     }

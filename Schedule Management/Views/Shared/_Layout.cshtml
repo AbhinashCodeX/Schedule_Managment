@@ -199,7 +199,7 @@
                         </span>
                     </div>
 
-                    <div class="d-flex align-items-center gap-3">
+                    @* <div class="d-flex align-items-center gap-3">
 
                         <span>
                             <i class="bi bi-person-circle"></i>
@@ -222,6 +222,80 @@
                             </button>
 
                         </form>
+
+                    </div> *@
+                    <div class="dropdown">
+
+                        <button class="btn profile-dropdown-btn dropdown-toggle"
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false">
+
+                            <span class="profile-avatar">
+                                <i class="bi bi-person-fill"></i>
+                            </span>
+
+                            <span class="profile-info">
+                                <small>Welcome</small>
+                                <strong>@fullName</strong>
+                            </span>
+
+                        </button>
+
+
+                        <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu">
+
+                            <li class="profile-dropdown-header">
+                                <div class="profile-avatar profile-avatar-large">
+                                    <i class="bi bi-person-fill"></i>
+                                </div>
+
+                                <div>
+                                    <strong>@fullName</strong>
+                                    <small>Administrator</small>
+                                </div>
+                            </li>
+
+
+                            <li>
+                                <hr class="dropdown-divider" />
+                            </li>
+
+
+                            <li>
+                                <a class="dropdown-item"
+                                   href="#">
+                                    <i class="bi bi-person me-2"></i>
+                                    My Profile
+                                </a>
+                            </li>
+
+
+                            <li>
+                                <hr class="dropdown-divider" />
+                            </li>
+
+
+                            <li>
+                                <form asp-controller="Account"
+                                      asp-action="Logout"
+                                      method="post"
+                                      class="m-0">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <button type="submit"
+                                            class="dropdown-item logout-dropdown-item">
+
+                                        <i class="bi bi-box-arrow-right me-2"></i>
+                                        Logout
+
+                                    </button>
+
+                                </form>
+                            </li>
+
+                        </ul>
 
                     </div>
 
